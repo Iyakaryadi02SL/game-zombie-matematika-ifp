@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Zombie Math Shooter IFP</title>
+
+<style>
+body{
+    margin:0;
+    font-family:'Comic Sans MS', Arial;
+    background:linear-gradient(#111,#000);
+    overflow:hidden;
+    color:white;
+}
+
+#game{
+    width:100vw;
+    height:100vh;
+    position:relative;
+    background:url('https://i.imgur.com/JQZ6Z0R.jpg') center/cover;
+}
+
+/* MENU */
+#menu{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,0.75);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    z-index:10;
+}
+
+select, button{
+    font-size:20px;
+    padding:10px 18px;
+    margin:6px;
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
+}
+
+button{
+    background:#2ecc71;
+    color:black;
+    font-weight:bold;
+}
+
+button:hover{
+    background:#27ae60;
+}
+
+/* HUD */
+#hud{
+    position:absolute;
+    top:10px;
+    left:10px;
+    background:rgba(0,0,0,0.6);
+    padding:10px;
+    border-radius:10px;
+    font-size:18px;
+}
+
+/* QUESTION */
+#question{
+    position:absolute;
+    bottom:20px;
+    width:100%;
+    text-align:center;
+    font-size:28px;
+    background:rgba(0,0,0,0.7);
+    padding:10px;
+}
+
+/* ZOMBIE */
+.zombie{
+    position:absolute;
+    font-size:60px;
+    text-align:center;
+    cursor:pointer;
+    user-select:none;
+    animation:move 3s linear;
+}
+
+@keyframes move{
+    from{transform:translateY(-10px);}
+    to{transform:translateY(10px);}
+}
+
+/* CONTROL BUTTONS */
+#controls{
+    position:absolute;
+    top:10px;
+    right:10px;
+}
+
+#controls button{
+    background:#f1c40f;
+    margin-bottom:5px;
+}
+
+/* CREDIT */
+#credit{
+    position:absolute;
+    bottom:5px;
+    right:10px;
+    font-size:12px;
+    opacity:0.8;
+}
+</style>
+</head>
+
+<body>
+<div id="game">
+
+<!-- MENU -->
+<div id="menu">
+    <h1>🧟‍♂️ ZOMBIE MATH SHOOTER 🧟‍♂️</h1>
+
+    <label>Pilih Kelas</label>
+    <select id="kelas">
+        <option value="1">Kelas 1</option>
+        <option value="2">Kelas 2</option>
+        <option value="3">Kelas 3</option>
+        <option value="4">Kelas 4</option>
+        <option value="5">Kelas 5</option>
+        <option value="6">Kelas 6</option>
+    </select>
+
+    <label>Mode Permainan</label>
+    <select id="mode">
+        <option value="latihan">Latihan</option>
+        <option value="ujian">Ujian</option>
+    </select>
+
+    <button onclick="startGame()">▶ MULAI GAME</button>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+    ❤️ Nyawa: <span id="life">3</span><br>
+    ⭐ Skor: <span id="score">0</span>
+</div>
+
+<!-- CONTROL BUTTON -->
+<div id="controls">
+    <button onclick="pauseGame()">⏸ Pause</button><br>
+    <button onclick="resumeGame()">▶ Lanjut</button><br>
+    <button onclick="restartGame()">🔄 Ulang</button>
+</div>
+
+<div id="question"></div>
+
+<div id="credit">
+    Dibuat oleh <b>Karyadi</b><br>
+    SDN 02 Sungai Laur
+</div>
+
+</div>
+
+<!-- AUDIO -->
+<audio id="bgm" loop>
+    <source src="https://cdn.pixabay.com/download/audio/2023/03/06/audio_6c2f0c98fa.mp3">
+</audio>
+<audio id="shot">
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_5c3e6e3a7c.mp3">
+</audio>
+
+<script>
+let score=0, life=3, answer=0;
+let gameOn=false, timer;
+let maxNumber=10, spawnSpeed=1800;
+
+function startGame(){
+    document.getElementById("menu").style.display="none";
+    score=0; life=3;
+    gameOn=true;
+    setLevel();
+    newQuestion();
+    updateHUD();
+    document.getElementById("bgm").play();
+    timer=setInterval(spawnZombie, spawnSpeed);
+}
+
+function setLevel(){
+    let kelas=document.getElementById("kelas").value;
+    maxNumber=kelas*10;
+    spawnSpeed=2200-(kelas*200);
+}
+
+function newQuestion(){
+    let ops=["+","-","×","÷"];
+    let a=Math.floor(Math.random()*maxNumber)+1;
+    let b=Math.floor(Math.random()*maxNumber)+1;
+    let op=ops[Math.floor(Math.random()*ops.length)];
+
+    if(op==="+") answer=a+b;
+    if(op==="-"){ if(a<b)[a,b]=[b,a]; answer=a-b; }
+    if(op==="×") answer=a*b;
+    if(op==="÷"){ answer=a; a=a*b; }
+
+    document.getElementById("question").innerHTML=
+        `🎯 TEMBAK JAWABAN BENAR!<br>${a} ${op} ${b} = ?`;
+}
+
+function spawnZombie(){
+    if(!gameOn) return;
+
+    let z=document.createElement("div");
+    z.className="zombie";
+    let val=answer+(Math.floor(Math.random()*5)-2);
+    if(Math.random()<0.4) val=answer;
+    z.innerHTML="🧟<br><b>"+val+"</b>";
+    z.dataset.val=val;
+
+    z.style.left=Math.random()*(window.innerWidth-80)+"px";
+    z.style.top=Math.random()*(window.innerHeight-250)+"px";
+
+    z.onclick=()=>{
+        document.getElementById("shot").play();
+        if(parseInt(z.dataset.val)===answer){
+            score+=10;
+            newQuestion();
+        }else{
+            life--;
+        }
+        updateHUD();
+        z.remove();
+    };
+
+    document.getElementById("game").appendChild(z);
+
+    setTimeout(()=>{
+        if(z.parentNode){
+            z.remove();
+            life--;
+            updateHUD();
+        }
+    },3000);
+}
+
+function updateHUD(){
+    document.getElementById("score").innerText=score;
+    document.getElementById("life").innerText=life;
+    if(life<=0) gameOver();
+}
+
+function pauseGame(){
+    gameOn=false;
+    clearInterval(timer);
+    document.getElementById("bgm").pause();
+}
+
+function resumeGame(){
+    if(life>0){
+        gameOn=true;
+        document.getElementById("bgm").play();
+        timer=setInterval(spawnZombie, spawnSpeed);
+    }
+}
+
+function restartGame(){
+    location.reload();
+}
+
+function gameOver(){
+    gameOn=false;
+    clearInterval(timer);
+    document.getElementById("bgm").pause();
+    document.getElementById("question").innerHTML=
+        `💀 GAME OVER 💀<br>Skor Akhir: ${score}<br>Tekan tombol Ulang`;
+}
+</script>
+
+</body>
+</html>
